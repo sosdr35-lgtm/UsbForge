@@ -158,10 +158,21 @@ class MainActivity : Activity() {
         if (cancel) "⛔ أُوقف — ملف النسخة غير مكتمل" else "✅ تم حفظ النسخة"
     }
 
+    private fun diagnose(usb: UsbManager): String {
+        if (usb.deviceList.isEmpty())
+            return "أندرويد لا يعرض أي جهاز USB للتطبيق.\nفعّل OTG من الإعدادات ثم انزع الفلاشة وأعد وصلها."
+        return "لم أتعرف على الفلاشة. صوّر هذه الشاشة:\n" + usb.deviceList.values.joinToString("\n") { dev ->
+            "${dev.productName} [${dev.vendorId}:${dev.productId}] " + (0 until dev.interfaceCount).joinToString(" ") {
+                val i = dev.getInterface(it)
+                "(${i.interfaceClass},${i.interfaceSubclass},${i.interfaceProtocol})"
+            }
+        }
+    }
+
     private fun withDisk(message: String, action: (UsbDisk) -> String) {
         val usb = getSystemService(USB_SERVICE) as UsbManager
         val disks = usb.deviceList.values.filter { UsbDisk.findInterface(it) != null }
-        if (disks.size != 1) { status.text = if (disks.isEmpty()) "لا توجد فلاشة" else "اترك فلاشة واحدة فقط"; return }
+        if (disks.size != 1) { status.text = if (disks.isEmpty()) diagnose(usb) else "اترك فلاشة واحدة فقط"; return }
         val dev = disks[0]
         if (!usb.hasPermission(dev)) {
             usb.requestPermission(dev, PendingIntent.getBroadcast(this, 0,

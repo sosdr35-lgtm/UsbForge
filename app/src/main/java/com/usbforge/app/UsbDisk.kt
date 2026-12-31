@@ -20,11 +20,12 @@ class UsbDisk(manager: UsbManager, device: UsbDevice) : AutoCloseable {
 
     companion object {
         fun findInterface(d: UsbDevice) = (0 until d.interfaceCount).map { d.getInterface(it) }
-            .firstOrNull { it.interfaceClass == 8 && it.interfaceSubclass == 6 && it.interfaceProtocol == 80 }
+            .firstOrNull { it.interfaceClass == 8 && it.interfaceProtocol == 80 }
     }
 
     fun open() {
         if (!conn.claimInterface(intf, true)) throw IOException("تعذر حجز الفلاشة")
+        conn.setInterface(intf)
         var ready = false
         for (i in 1..20) {
             if (command(ByteArray(6), null, 0, false)) { ready = true; break }
